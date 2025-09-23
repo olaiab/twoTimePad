@@ -19,9 +19,9 @@ void print_string_char(uint8_t* a, int len);
 void copy_row_array(int row[],int len_row, int pos, int arr[][MSG_LENGTH/2]);
 int array_max_value(int* a, int len);
 void xor(uint8_t* str1, uint8_t* str2, uint8_t* str3, int len);
-void hutsune_hasieratu(uint8_t hutsune[NUM_MSGS][MSG_LENGTH]);
+void hutsune_hasieratu(int max_len, uint8_t hutsune[NUM_MSGS][max_len]);
 void imprimir_matriz(int filas, int columnas, uint8_t matriz[filas][columnas]);
-void key_gen(uint8_t key[MSG_LENGTH], uint8_t hutsune[NUM_MSGS][MSG_LENGTH], uint8_t tc_dec[NUM_MSGS][MSG_LENGTH_DEC], int max_len);
+void key_gen(int max_len, uint8_t key[max_len/2], uint8_t hutsune[NUM_MSGS][max_len/2], uint8_t tc_dec[NUM_MSGS][MSG_LENGTH_DEC]);
 void mezuak_deszifratu(uint8_t key[MSG_LENGTH], uint8_t tc_dec[NUM_MSGS][MSG_LENGTH_DEC], uint8_t mezuak[NUM_MSGS][MSG_LENGTH], int msg_len[NUM_MSGS]);
 
 int main()
@@ -45,14 +45,14 @@ int main()
 
     int msg_len[NUM_MSGS];
     int max_len;
-	uint8_t key[MSG_LENGTH];
+	uint8_t key[max_len/2];
 	uint8_t xor1[MSG_LENGTH];
 
 	msg_lengths(tc_hex, msg_len);
 	max_len = array_max_value(msg_len, NUM_MSGS);
-    uint8_t hutsune[NUM_MSGS][MSG_LENGTH];
+    uint8_t hutsune[NUM_MSGS][max_len/2];
     uint8_t mezuak[NUM_MSGS][MSG_LENGTH];
-    hutsune_hasieratu(hutsune);
+    hutsune_hasieratu(max_len, hutsune);
 	  
 	uint8_t tc_dec[NUM_MSGS][MSG_LENGTH_DEC];
 	hex_arr_to_dec_arr(tc_hex, tc_dec, msg_len);
@@ -62,7 +62,8 @@ int main()
         {
             if (i!=k){
                 xor(tc_dec[i], tc_dec[k], xor1, msg_len[i]);
-                for (int j=0; j<MSG_LENGTH; j++)
+                int masimo=max(msg_len[i], msg_len[k]);
+                for (int j=0; j<masimo/2; j++)
                 {
                     if((64<xor1[j] && xor1[j]<91) || (96<xor1[j] && xor1[j]<123)){
                         hutsune[i][j]++;
@@ -71,11 +72,10 @@ int main()
                 }
             }
         }
-        
     }
 
     imprimir_matriz(NUM_MSGS, max_len/2, hutsune);
-    key_gen(key, hutsune, tc_dec, max_len);
+    key_gen(max_len, key, hutsune, tc_dec);
     mezuak_deszifratu(key, tc_dec, mezuak, msg_len);
             
 	return 0;    
@@ -175,49 +175,40 @@ int hex_to_ascii(uint8_t c, uint8_t d)
     	return (high+low);
 }
 
-void hutsune_hasieratu(uint8_t hutsune[NUM_MSGS][MSG_LENGTH]){
+void hutsune_hasieratu(int max_len, uint8_t hutsune[NUM_MSGS][max_len/2]){
     for (int i=0; i<NUM_MSGS; i++){
-        for (int j=0; j<MSG_LENGTH_DEC; j++){
+        for (int j=0; j<max_len/2; j++){
             hutsune[i][j]=0;
         }
     }
 }
 
-#include <stdio.h>
-
 void imprimir_matriz(int filas, int columnas, uint8_t matriz[filas][columnas]) {
-    printf("      ");  // Espacio para el encabezado de columnas
-    for (int j = 0; j < columnas; j++) {
-        printf("%4d", j);  // Encabezado de columnas alineado
+    printf("    ");
+    for (int i=0; i<columnas; i++){
+        printf(" %d", i);
     }
     printf("\n");
-
-    printf("      ");
-    for (int j = 0; j < columnas; j++) {
-        printf("----");  // Separador bonito
-    }
-    printf("\n");
-
-    for (int i = 0; i < filas; i++) {
-        printf("%4d |", i);  // Índice de fila
-        for (int j = 0; j < columnas; j++) {
-            printf("%4d", matriz[i][j]);  // Valor alineado
+    for (int i=0; i<filas; i++){
+        printf(" %d |", i);
+        for (int j=0; j<columnas; j++){
+            printf(" %d ", matriz[i][j]);
         }
         printf("\n");
     }
 }
 
-void key_gen(uint8_t key[MSG_LENGTH], uint8_t hutsune[NUM_MSGS][MSG_LENGTH], uint8_t tc_dec[NUM_MSGS][MSG_LENGTH_DEC], int max_len){
-    for (int i=0; i<MSG_LENGTH; i++){
+void key_gen(int max_len, uint8_t key[max_len/2], uint8_t hutsune[NUM_MSGS][max_len/2], uint8_t tc_dec[NUM_MSGS][MSG_LENGTH_DEC]){
+    for (int i=0; i<max_len/2; i++){
         key[i]=0;
     }
     int found;
     int j;
-    for (int i=0; i<MSG_LENGTH; i++){ //key
+    for (int i=0; i<max_len/2; i++){ //key
         found=0;
         j=0;
         while (found==0 && j<NUM_MSGS){
-            if (hutsune[j][i]>8){
+            if (hutsune[j][i]>16){
                 found=1;
             }
             j++;
