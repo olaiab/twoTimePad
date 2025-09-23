@@ -19,6 +19,9 @@ void print_string_char(uint8_t* a, int len);
 void copy_row_array(int row[],int len_row, int pos, int arr[][MSG_LENGTH/2]);
 int array_max_value(int* a, int len);
 void xor(uint8_t* str1, uint8_t* str2, uint8_t* str3, int len);
+void hutsune_hasieratu(uint8_t hutsune[NUM_MSGS][MSG_LENGTH]);
+void imprimir_matriz(int filas, int columnas, uint8_t matriz[filas][columnas]);
+void key_gen(uint8_t key[MSG_LENGTH], uint8_t hutsune[NUM_MSGS][MSG_LENGTH], uint8_t tc_hex[NUM_MSGS][MSG_LENGTH]);
 
 int main()
 {
@@ -41,20 +44,20 @@ int main()
 
     int msg_len[NUM_MSGS];
     int max_len;
-	uint8_t* key = malloc(MSG_LENGTH_DEC*sizeof(uint8_t));
-	uint8_t m[NUM_MSGS][MSG_LENGTH];
-	uint8_t xor1;
+	uint8_t key[MSG_LENGTH];
+	uint8_t xor1[MSG_LENGTH];
 
 	msg_lengths(tc_hex, msg_len);
 	max_len = array_max_value(msg_len, NUM_MSGS);
-	
+
+    uint8_t hutsune[NUM_MSGS][MSG_LENGTH];
+    hutsune_hasieratu(hutsune);
 	
 	printf("Mensajes cifrados en formato original:\n");
 	for (i=0; i<NUM_MSGS; i++)
 	{
 		print_string_char(&tc_hex[i][0], msg_len[i]);
 	}    
-
 	uint8_t tc_dec[NUM_MSGS][MSG_LENGTH_DEC];
 	hex_arr_to_dec_arr(tc_hex, tc_dec, msg_len);
 
@@ -63,25 +66,27 @@ int main()
 	{
 		print_string_int(&tc_dec[i][0], msg_len[i]/2);
 	}
-    
-	
-    free(key);
 
     for (int i=0; i<NUM_MSGS; i++){
-    	for (int k=0; k<msg_len[i]; k+2){
-    		xor((uint8_t)tc_dec[i][k], (uint8_t)tc_dec[i+1][k], xor1, msg_len[i]);
-    		if(64<xor1 && xor1<91 && 96<xor1 && xor1<123){
-    			m[i][k]++;
-    			m[i+1][k]++;
-    		}
-    		
-    	}
+        for (int k=0; k<NUM_MSGS; k++)
+        {
+            if (i!=k){
+                xor(tc_dec[i], tc_dec[k], xor1, msg_len[i]);
+                for (int j=0; j<MSG_LENGTH_DEC; j++)
+                {
+                    if(64<xor1[j] && xor1[j]<91 || 96<xor1[j] && xor1[j]<123){
+                        hutsune[i][j]++;
+                        hutsune[i+1][j]++;
+                    }
+                }
+            }
+        }
+        
     }
 
-    for (i=0; i<NUM_MSGS; i++)
-    	{
-    		print_string_char(&m[i][0], msg_len[i]);
-    	}
+    imprimir_matriz(NUM_MSGS, MSG_LENGTH_DEC, hutsune);
+    key_gen(key, hutsune, tc_hex);
+            
 	return 0;    
 }
 
@@ -177,4 +182,59 @@ int hex_to_ascii(uint8_t c, uint8_t d)
     	int low = hex_to_int(d);
     	//printf("c: %d d: %d high: %d low: %d high+low: %d\n",c,d,high, low,high+low);
     	return (high+low);
+}
+
+void hutsune_hasieratu(uint8_t hutsune[NUM_MSGS][MSG_LENGTH]){
+    for (int i=0; i<NUM_MSGS; i++){
+        for (int j=0; j<MSG_LENGTH_DEC; j++){
+            hutsune[i][j]=0;
+        }
+    }
+}
+
+#include <stdio.h>
+
+void imprimir_matriz(int filas, int columnas, uint8_t matriz[filas][columnas]) {
+    printf("      ");  // Espacio para el encabezado de columnas
+    for (int j = 0; j < columnas; j++) {
+        printf("%4d", j);  // Encabezado de columnas alineado
+    }
+    printf("\n");
+
+    printf("      ");
+    for (int j = 0; j < columnas; j++) {
+        printf("----");  // Separador bonito
+    }
+    printf("\n");
+
+    for (int i = 0; i < filas; i++) {
+        printf("%4d |", i);  // Índice de fila
+        for (int j = 0; j < columnas; j++) {
+            printf("%4d", matriz[i][j]);  // Valor alineado
+        }
+        printf("\n");
+    }
+}
+
+void key_gen(uint8_t key[MSG_LENGTH], uint8_t hutsune[NUM_MSGS][MSG_LENGTH], uint8_t tc_hex[NUM_MSGS][MSG_LENGTH]){
+    for (int i=0; i<MSG_LENGTH; i++){
+        key[i]=0;
+    }
+    int found;
+    int j;
+    for (int i=0; i<MSG_LENGTH; i++){ //key
+        found=0;
+        j=0;
+        while (found==0 && j<NUM_MSGS){
+            if (hutsune[j][i]>9){
+                found=1;
+            }
+            j++;
+        }
+        if (found==1){
+            j--;
+            uint8_t xor2=tc_hex[j][i]^tc_hex[j+1][i]^' ';
+            key[i]=tc_hex[j+1][i]^xor2;
+        }
+    }
 }
