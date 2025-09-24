@@ -45,11 +45,11 @@ int main()
 
     int msg_len[NUM_MSGS];
     int max_len;
-	uint8_t key[max_len/2];
 	uint8_t xor1[MSG_LENGTH];
 
 	msg_lengths(tc_hex, msg_len);
 	max_len = array_max_value(msg_len, NUM_MSGS);
+    uint8_t key[max_len/2];
     uint8_t hutsune[NUM_MSGS][max_len/2];
     uint8_t mezuak[NUM_MSGS][MSG_LENGTH];
     hutsune_hasieratu(max_len, hutsune);
@@ -186,7 +186,7 @@ void hutsune_hasieratu(int max_len, uint8_t hutsune[NUM_MSGS][max_len/2]){
 void imprimir_matriz(int filas, int columnas, uint8_t matriz[filas][columnas]) {
     printf("    ");
     for (int i=0; i<columnas; i++){
-        printf(" %d", i);
+        printf(" %d ", i);
     }
     printf("\n");
     for (int i=0; i<filas; i++){
@@ -202,31 +202,29 @@ void key_gen(int max_len, uint8_t key[max_len/2], uint8_t hutsune[NUM_MSGS][max_
     for (int i=0; i<max_len/2; i++){
         key[i]=0;
     }
-    int found;
-    int j;
     for (int i=0; i<max_len/2; i++){ //key
-        found=0;
-        j=0;
-        while (found==0 && j<NUM_MSGS){
-            if (hutsune[j][i]>16){
-                found=1;
+        int max=0;
+        int ind=-1;
+        for (int j=0; j<NUM_MSGS; j++){
+            if (hutsune[j][i]>max){
+                max=hutsune[j][i];
+                ind=j;
             }
-            j++;
-        }
-        if (found==1){
-            j--;
-            uint8_t xor2=tc_dec[j][i]^tc_dec[j+1][i]^' ';
-            key[i]=tc_dec[j+1][i]^xor2;            
-        }else {
-            key[i] = '?';
-        }
+        }    
+        if (ind>-1 && ind<NUM_MSGS-1){
+            uint8_t xor2=tc_dec[ind][i]^tc_dec[ind+1][i]^' ';
+            key[i]=tc_dec[ind+1][i]^xor2;
+        }else if (ind==NUM_MSGS-1)
+        {
+            uint8_t xor2=tc_dec[ind][i]^tc_dec[ind-1][i]^' ';
+            key[i]=tc_dec[ind-1][i]^xor2;
+        }        
     }
-    /*
-    for (int i=0; i<max_len/2; i++){
-        printf("%d\n", key[i]);
-    }
-        */
+    printf("GILTZA: ");
+    print_string_char(key, max_len/2);
+    printf("\n");
 }
+
 
 void mezuak_deszifratu(uint8_t key[MSG_LENGTH], uint8_t tc_dec[NUM_MSGS][MSG_LENGTH_DEC], uint8_t mezuak[NUM_MSGS][MSG_LENGTH], int msg_len[NUM_MSGS]){
     for (int i=0; i<NUM_MSGS; i++){
